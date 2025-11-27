@@ -1,0 +1,317 @@
+doctype html
+html
+  head
+    meta(charset="UTF-8")
+    title Twister Roulette
+    style.
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: #eee;
+        font-family: sans-serif;
+      }
+
+      .roulette-container {
+        position: relative;
+        width: 350px;
+        height: 350px;
+      }
+
+      /* Curseur */
+      .cursor {
+        width: 0;
+        height: 0;
+        border-left: 15px solid transparent;
+        border-right: 15px solid transparent;
+        border-top: 25px solid black;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) translateY(-190px);
+        z-index: 10;
+      }
+
+      /* Roue extérieure (couleurs) */
+      .ring {
+        width: 350px;
+        height: 350px;
+        border-radius: 50%;
+        background: conic-gradient(
+          #1e87f0 0deg 20deg,
+          #fda066 20deg 40deg,
+          #a259ff 40deg 60deg,
+          #32d296 60deg 80deg,
+          #000 80deg 100deg,
+          #1e87f0 100deg 120deg,
+          #fda066 120deg 140deg,
+          #a259ff 140deg 160deg,
+          #32d296 160deg 180deg,
+          #1e87f0 180deg 200deg,
+          #fda066 200deg 220deg,
+          #a259ff 220deg 240deg,
+          #32d296 240deg 260deg,
+          #000 260deg 280deg,
+          #1e87f0 280deg 300deg,
+          #fda066 300deg 320deg,
+          #a259ff 320deg 340deg,
+          #32d296 340deg 360deg
+        );
+        transition: transform 4s ease-out;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* Centre blanc */
+      .center {
+        width: 220px;
+        height: 220px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: rgba(0,0,0,0.5);
+        font-size: 14px;
+      }
+
+      /* Quadrillage */
+      .center::before {
+        content: "";
+        position: absolute;
+        width: 2px;
+        height: 100%;
+        background: #ccc;
+      }
+
+      .center::after {
+        content: "";
+        position: absolute;
+        height: 2px;
+        width: 100%;
+        background: #ccc;
+      }
+
+      /* 4 zones textuelles */
+      .zone {
+        position: absolute;
+        text-align: center;
+        width: 80px;
+      }
+
+      .left-hand { top: 10%; left: 10%; transform: rotate(-45deg); }
+      .right-hand { top: 10%; right: 10%; transform: rotate(45deg); }
+      .left-foot { bottom: 10%; left: 10%; transform: rotate(45deg); }
+      .right-foot { bottom: 10%; right: 10%; transform: rotate(-45deg); }
+
+      /* Popup */
+      .popup {
+        position: absolute;
+        top: -80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        border: 2px solid #333;
+        border-radius: 8px;
+        padding: 15px 20px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: none;
+        z-index: 20;
+        text-align: center;
+        min-width: 300px;
+        max-width: 400px;
+      }
+
+      .popup .color-box {
+        width: 30px;
+        height: 30px;
+        display: inline-block;
+        margin-right: 10px;
+        vertical-align: middle;
+        border-radius: 4px;
+      }
+
+      .popup button {
+        margin-top: 10px;
+        padding: 5px 10px;
+        border: none;
+        background: #1e87f0;
+        color: white;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .question-content {
+        margin-top: 10px;
+        padding: 10px;
+        background: #f5f5f5;
+        border-radius: 4px;
+      }
+
+      .question-content .theme {
+        font-weight: bold;
+        color: #666;
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+
+      .question-content .question {
+        font-size: 14px;
+        margin: 10px 0;
+      }
+
+      .question-content .type {
+        font-style: italic;
+        color: #999;
+        font-size: 11px;
+      }
+
+  body
+    .roulette-container
+      .cursor
+      .ring(id="roulette")
+        .center
+          .zone.left-hand Left Hand
+          .zone.right-hand Right Hand
+          .zone.left-foot Left Foot
+          .zone.right-foot Right Foot
+      .popup(id="popup")
+        span.close-btn(onclick="closePopup()") × 
+        br
+        span you landed on
+        br
+        span.color-box(id="colorBox")
+        span#zoneName
+        br
+        div.question-content(id="questionContent")
+          div.theme(id="questionTheme")
+          div.question(id="questionText")
+          div.type(id="questionType")
+        button(onclick="closePopup()") Close
+
+    script.
+      const roulette = document.getElementById("roulette");
+      const popup = document.getElementById("popup");
+      const colorBox = document.getElementById("colorBox");
+      const zoneName = document.getElementById("zoneName");
+      const questionTheme = document.getElementById("questionTheme");
+      const questionText = document.getElementById("questionText");
+      const questionType = document.getElementById("questionType");
+
+      const segments = [
+        { color: '#1e87f0', colorName: 'BLUE' },      // 0-20
+        { color: '#fda066', colorName: 'ORANGE' },    // 20-40
+        { color: '#a259ff', colorName: 'PURPLE' },    // 40-60
+        { color: '#32d296', colorName: 'GREEN' },     // 60-80
+        { color: '#000000', colorName: 'BLACK' },     // 80-100
+        { color: '#1e87f0', colorName: 'BLUE' },      // 100-120
+        { color: '#fda066', colorName: 'ORANGE' },    // 120-140
+        { color: '#a259ff', colorName: 'PURPLE' },    // 140-160
+        { color: '#32d296', colorName: 'GREEN' },     // 160-180
+        { color: '#1e87f0', colorName: 'BLUE' },      // 180-200
+        { color: '#fda066', colorName: 'ORANGE' },    // 200-220
+        { color: '#a259ff', colorName: 'PURPLE' },    // 220-240
+        { color: '#32d296', colorName: 'GREEN' },     // 240-260
+        { color: '#000000', colorName: 'BLACK' },     // 260-280
+        { color: '#1e87f0', colorName: 'BLUE' },      // 280-300
+        { color: '#fda066', colorName: 'ORANGE' },    // 300-320
+        { color: '#a259ff', colorName: 'PURPLE' },    // 320-340
+        { color: '#32d296', colorName: 'GREEN' }      // 340-360
+      ];
+
+      // Fonction pour déterminer la zone selon l'angle
+      function getZoneFromAngle(angle) {
+        // Le curseur est en haut (0°)
+        // Les quadrants du cercle central sont fixes :
+        // - Right Hand : haut droite (315-45° ou -45 à +45)
+        // - Right Foot : bas droite (45-135°)
+        // - Left Foot : bas gauche (135-225°)
+        // - Left Hand : haut gauche (225-315°)
+        
+        // On utilise l'angle ORIGINAL de la roue (avant inversion)
+        // car on veut savoir quelle partie de la roue est sous le curseur fixe
+        
+        if ((angle >= 315 && angle <= 360) || (angle >= 0 && angle < 45)) {
+          return 'Right Hand';
+        } else if (angle >= 45 && angle < 135) {
+          return 'Right Foot';
+        } else if (angle >= 135 && angle < 225) {
+          return 'Left Foot';
+        } else { // 225-315
+          return 'Left Hand';
+        }
+      }
+
+      roulette.addEventListener("click", () => {
+        const spinDeg = Math.floor(Math.random() * 360) + 360 * (3 + Math.random() * 5);
+        roulette.style.transform = `rotate(${spinDeg}deg)`;
+
+        // Calcul de l'angle final
+        setTimeout(() => {
+          // L'angle final après la rotation
+          // On inverse car la roue tourne dans le sens horaire mais le curseur est fixe
+          let normalizedDeg = (360 - (spinDeg % 360)) % 360;
+          
+          // Calculer l'index du segment pour la couleur (18 segments de 20 degrés chacun)
+          const segmentIndex = Math.floor(normalizedDeg / 20) % segments.length;
+          const segment = segments[segmentIndex];
+          
+          // Déterminer la zone selon l'angle (4 quadrants de 90 degrés)
+          const zone = getZoneFromAngle(normalizedDeg);
+
+          console.log('==== DEBUG ====');
+          console.log('Spin degrees:', spinDeg);
+          console.log('Spin % 360:', spinDeg % 360);
+          console.log('Normalized degrees (inversé):', normalizedDeg);
+          console.log('Segment index:', segmentIndex);
+          console.log('Color:', segment.colorName, segment.color);
+          console.log('Zone calculée:', zone);
+          console.log('==============');
+
+          colorBox.style.background = segment.color;
+          zoneName.textContent = zone;
+          
+          // Récupérer une question aléatoire pour cette couleur
+          fetch(`/random-question/${segment.colorName}`)
+            .then(response => {
+              console.log('Response status:', response.status);
+              return response.json();
+            })
+            .then(question => {
+              console.log('Question received:', question);
+              console.log('Question type:', typeof question);
+              console.log('Question.theme:', question.theme);
+              console.log('Question.question:', question.question);
+              
+              if (question && question.theme && question.question) {
+                questionTheme.textContent = question.theme;
+                questionText.textContent = question.question;
+                questionType.textContent = `Type: ${question.type} | Difficulty: ${question.difficulty}`;
+              } else {
+                questionTheme.textContent = 'Error';
+                questionText.textContent = 'Invalid question format';
+                questionType.textContent = '';
+              }
+              popup.style.display = "block";
+            })
+            .catch(error => {
+              console.error('Error fetching question:', error);
+              questionTheme.textContent = '';
+              questionText.textContent = 'No question available';
+              questionType.textContent = '';
+              popup.style.display = "block";
+            });
+        }, 4000); // correspond à la durée du spin
+      });
+
+      function closePopup() {
+        popup.style.display = "none";
+      }
+
